@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>姜童资源搜索 · Resource Metasearch</title>
+<style>
+  :root{
+    --bg1:#0f1220; --bg2:#1b1f3b;
+    --glass: rgba(255,255,255,.08);
+    --stroke: rgba(255,255,255,.12);
+    --txt:#e9ecf1; --muted:#aeb4c2; --accent:#5ac8fa; --accent2:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font:15px/1.6 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+    color:var(--txt); background: radial-gradient(1200px 600px at 20% -10%,#2a2e61 0%,transparent 60%),
+                       radial-gradient(900px 500px at 120% 20%,#23384d 0%,transparent 60%),
+                       linear-gradient(160deg,var(--bg1),var(--bg2));
+    overflow-x:hidden;
+  }
+  /* floating orbs */
+  .orb{position:fixed;border-radius:50%;filter:blur(40px);opacity:.35;z-index:-1;animation:float 18s ease-in-out infinite}
+  .orb.a{width:320px;height:320px;left:-80px;top:-60px;background:conic-gradient(from 90deg at 50% 50%,#5ac8fa33,transparent)}
+  .orb.b{width:420px;height:420px;right:-120px;bottom:-120px;background:conic-gradient(from 0deg at 50% 50%,#a78bfa33,transparent);animation-duration:22s}
+  @keyframes float{ 0%,100%{transform:translateY(0)} 50%{transform:translateY(-16px)} }
+
+  .wrap{max-width:1000px;margin:0 auto;padding:60px 18px 40px}
+  header{display:flex;align-items:center;gap:12px;margin:12px 0 28px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;
+    background:linear-gradient(135deg,#6ee7faff,#4f46e5cc);
+    display:grid;place-items:center;box-shadow:0 6px 26px #00000033, inset 0 1px 0 #ffffff40;
+  }
+  .logo svg{width:24px;height:24px}
+  h1{margin:0;font-weight:700;letter-spacing:.4px}
+  .subtitle{margin-top:4px;color:var(--muted);font-size:13px}
+
+  .card{
+    background:var(--glass); border:1px solid var(--stroke); border-radius:20px;
+    padding:22px; box-shadow:0 20px 60px #00000055, inset 0 1px 0 #ffffff14;
+    backdrop-filter: blur(10px);
+  }
+  .search{
+    display:flex; gap:10px; align-items:center; padding:14px 16px; border-radius:16px;
+    background:rgba(255,255,255,.06); border:1px solid var(--stroke);
+  }
+  .search input{
+    flex:1; background:transparent; border:0; outline:none; color:var(--txt);
+    font-size:18px; letter-spacing:.3px;
+  }
+  .btn{
+    border:0; padding:12px 16px; border-radius:12px; color:#0b1220; cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),#7dd3fc); font-weight:700; transition:.2s transform;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .mutebtn{
+    background:transparent;border:1px solid var(--stroke);color:var(--txt)
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{
+    padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.06);
+    border:1px solid var(--stroke);color:var(--muted);font-size:13px;cursor:pointer;transition:.15s
+  }
+  .chip:hover{color:var(--txt);transform:translateY(-1px)}
+
+  .engines{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px}
+  .engine{
+    display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;
+    border:1px solid var(--stroke);background:rgba(255,255,255,.04);cursor:pointer;user-select:none;
+  }
+  .engine input{accent-color:#5ac8fa;transform:translateY(1px)}
+  .engine span{font-size:13px;color:var(--muted)}
+  .engine b{font-weight:600;color:var(--txt)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px}
+  .result{
+    padding:14px;border-radius:16px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);
+    display:flex;flex-direction:column;gap:10px;transition:.15s;min-height:120px
+  }
+  .result:hover{transform:translateY(-2px)}
+  .result a{color:var(--txt);text-decoration:none}
+  .result a.btnlink{
+    display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#6ee7fa,#a78bfa);
+    color:#0b1220;padding:8px 12px;border-radius:10px;font-weight:700;width:max-content
+  }
+  .foot{color:var(--muted);font-size:12px;margin-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .sep{opacity:.5;margin:0 6px}
+  .hint{color:var(--muted);font-size:12px;margin-top:10px}
+  .kbd{padding:2px 6px;border:1px solid var(--stroke);border-bottom-width:2px;border-radius:6px;background:#00000033}
+
+  @media (max-width:640px){
+    .btn{padding:10px 14px}
+    .engine{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+  <div class="orb a"></div><div class="orb b"></div>
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6">
+          <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 16l-4.9 2.2.9-5.5-4-3.9 5.5-.8L12 3z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>姜童资源搜索</h1>
+        <div class="subtitle">输入关键词，一键打开各站搜索结果（仅聚合公开链接，不托管内容）</div>
+      </div>
+    </header>
+
+    <section class="card" id="panel">
+      <div class="search">
+        <input id="q" placeholder="试试：三角洲部队 / Blender / 开源数据集…" autocomplete="off" />
+        <button class="btn" id="go">搜索</button>
+        <button class="btn mutebtn" id="clear">清空</button>
+      </div>
+      <div class="chips" id="chips"></div>
+
+      <div class="hint">技巧：按 <span class="kbd">/</span> 或 <span class="kbd">Ctrl</span>/<span class="kbd">⌘</span>+<span class="kbd">K</span> 聚焦搜索框；按 <span class="kbd">Enter</span> 搜索。</div>
+
+      <h3 style="margin:18px 4px 6px;font-weight:700">选择搜索引擎</h3>
+      <div class="engines" id="engineList"></div>
+
+      <div class="grid" id="results" aria-live="polite"></div>
+
+      <div class="foot">
+        <div>© <span id="year"></span> JiangTong · 仅做聚合跳转 | 请遵守版权与法律</div>
+        <div><span>最近搜索：</span><span id="recent"></span></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const $ = sel => document.querySelector(sel);
+const engines = [
+  { id:'ddg',  name:'DuckDuckGo', hint:'综合搜索',        url:q=>`https://duckduckgo.com/?q=${q}` , default:true },
+  { id:'bing', name:'Bing',       hint:'综合搜索',        url:q=>`https://www.bing.com/search?q=${q}` , default:true },
+  { id:'google',name:'Google',    hint:'综合搜索',        url:q=>`https://www.google.com/search?q=${q}` },
+  { id:'github',name:'GitHub',    hint:'代码/项目',       url:q=>`https://github.com/search?q=${q}` , default:true },
+  { id:'sf',   name:'SourceForge',hint:'开源发布',        url:q=>`https://sourceforge.net/directory/?q=${q}` },
+  { id:'ia',   name:'Internet Archive', hint:'公开档案', url:q=>`https://archive.org/search.php?query=${q}` , default:true },
+  { id:'steam',name:'Steam',      hint:'商店',           url:q=>`https://store.steampowered.com/search/?term=${q}` },
+  { id:'gog',  name:'GOG',        hint:'DRM-free 商店',  url:q=>`https://www.gog.com/en/games?query=${q}` },
+  { id:'moddb',name:'ModDB',      hint:'模组/资源',      url:q=>`https://www.moddb.com/search?q=${q}` }
+];
+
+const recommend = [
+  '三角洲部队', '开源模型 Stable Diffusion', 'Blender 插件', '数据集 遥感', 'Python 库 下载', 'OpenCV 教程'
+];
+
+const engineList = $('#engineList');
+const chipsBox   = $('#chips');
+const resultsBox = $('#results');
+const qInput     = $('#q');
+const goBtn      = $('#go');
+const clearBtn   = $('#clear');
+$('#year').textContent = new Date().getFullYear();
+
+function renderEngines(){
+  engineList.innerHTML = engines.map(e => `
+    <label class="engine">
+      <input type="checkbox" id="ck_${e.id}" ${e.default?'checked':''}/>
+      <div><b>${e.name}</b><br><span>${e.hint||''}</span></div>
+    </label>
+  `).join('');
+}
+function renderChips(){
+  chipsBox.innerHTML = recommend.map(t=>`<button class="chip" data-q="${t}">${t}</button>`).join('');
+  chipsBox.onclick = e=>{
+    const t = e.target.closest('.chip')?.dataset.q;
+    if(!t) return;
+    qInput.value = t;
+    qInput.focus();
+  }
+}
+function saveRecent(q){
+  const key='jt_recent';
+  const arr = (localStorage.getItem(key)||'').split('||').filter(Boolean);
+  if(arr[0]!==q){ arr.unshift(q); }
+  localStorage.setItem(key, arr.slice(0,6).join('||'));
+  renderRecent();
+}
+function renderRecent(){
+  const box = $('#recent');
+  const arr = (localStorage.getItem('jt_recent')||'').split('||').filter(Boolean);
+  box.innerHTML = arr.map(x=>`<a href=" " class="chip" data-q="${x}" style="padding:4px 8px">${x}</a >`).join('');
+  box.onclick = e=>{
+    const t = e.target.closest('a')?.dataset.q;
+    if(!t) return;
+    qInput.value = t;
+    doSearch();
+  }
+}
+function encodePlus(s){
+  return encodeURIComponent(s).replace(/%20/g,'+');
+}
+function doSearch(){
+  const raw = qInput.value.trim();
+  if(!raw){ qInput.focus(); return; }
+  saveRecent(raw);
+  const q = encodePlus(raw + ' 下载 资源'); // 可按需调整附加词
+  const chosen = engines.filter(e => $('#ck_'+e.id)?.checked);
+  if(chosen.length===0){
+    alert('请至少选择一个搜索引擎'); return;
+  }
+  resultsBox.innerHTML = chosen.map(e=>{
+    const href = e.url(q);
+    return `
+      <div class="result">
+        <div style="font-weight:700">${e.name}</div>
+        <div style="color:var(--muted);font-size:13px">在「${e.name}」打开关于 <b style="color:var(--txt)">${raw}</b> 的搜索结果。</div>
+        <a class="btnlink" target="_blank" rel="noopener" href="${href}">
+          访问 ${e.name} 结果
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b1220" stroke-width="2">
+            <path d="M7 17L17 7M8 7h9v9"/>
+          </svg>
+        </a >
+      </div>`;
+  }).join('');
+}
+renderEngines(); renderChips(); renderRecent();
+
+goBtn.onclick = doSearch;
+clearBtn.onclick = ()=>{ qInput.value=''; qInput.focus(); resultsBox.innerHTML=''; };
+
+qInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){ doSearch(); }
+});
+window.addEventListener('keydown',e=>{
+  if(e.key==='/' || ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){
+    e.preventDefault(); qInput.focus();
+  }
+});
+</script>
+</body>
+</html>
