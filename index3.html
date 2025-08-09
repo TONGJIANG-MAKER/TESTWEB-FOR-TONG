@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>姜童资源搜索 · 彩色云彩背景版</title>
+<style>
+  :root{
+    --txt:#0b1220; --muted:#374151; --accent:#2563eb; --accent2:#9333ea;
+    --glass: rgba(255,255,255,.65); --stroke: rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font:15px/1.7 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;
+    color:var(--txt); background:#f7fafc; overflow-x:hidden;
+  }
+  /* === 背景：动画流动的彩色云彩 === */
+  .bg{position:fixed; inset:0; z-index:-2;}
+  .bg svg{width:100%; height:100%; display:block}
+  /* 叠一层很淡的白雾，提升对比度 */
+  .veil{position:fixed; inset:0; z-index:-1; pointer-events:none;
+        background:radial-gradient(1200px 800px at 20% -10%, rgba(255,255,255,.45), transparent 60%),
+                   radial-gradient(1200px 800px at 120% 110%, rgba(255,255,255,.35), transparent 60%);}
+
+  .wrap{max-width:1000px;margin:0 auto;padding:48px 18px 40px}
+  header{display:flex;align-items:center;gap:12px;margin:10px 0 20px}
+  .logo{
+    width:44px;height:44px;border-radius:12px;
+    background:linear-gradient(135deg,#60a5fa,#a78bfa);
+    display:grid;place-items:center;box-shadow:0 6px 26px #0000001f, inset 0 1px 0 #ffffffb0;
+  }
+  .logo svg{width:24px;height:24px}
+  h1{margin:0;font-weight:800;letter-spacing:.2px}
+  .subtitle{margin-top:4px;color:var(--muted);font-size:13px}
+
+  .card{
+    background:var(--glass); border:1px solid var(--stroke); border-radius:20px;
+    padding:22px; box-shadow:0 20px 60px #0000001e, inset 0 1px 0 #ffffffcc;
+    backdrop-filter: blur(10px);
+  }
+  .search{display:flex; gap:10px; align-items:center; padding:14px 16px; border-radius:16px;
+          background:#ffffffa8; border:1px solid var(--stroke)}
+  .search input{flex:1; background:transparent; border:0; outline:none; color:var(--txt);
+                font-size:18px; letter-spacing:.3px}
+  .btn{border:0; padding:12px 16px; border-radius:12px; color:white; cursor:pointer;
+       background:linear-gradient(135deg,var(--accent),#60a5fa); font-weight:700; transition:.2s transform;}
+  .btn:hover{transform:translateY(-1px)}
+  .mutebtn{background:transparent;border:1px solid var(--stroke);color:var(--txt)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{padding:8px 12px;border-radius:999px;background:#ffffffcc; border:1px solid var(--stroke);
+        color:var(--muted);font-size:13px;cursor:pointer;transition:.15s}
+  .chip:hover{color:#111827;transform:translateY(-1px)}
+
+  .engines{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:16px}
+  .engine{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;
+          border:1px solid var(--stroke);background:#ffffffc8;cursor:pointer;user-select:none}
+  .engine input{accent-color:#2563eb;transform:translateY(1px)}
+  .engine span{font-size:13px;color:var(--muted)}
+  .engine b{font-weight:700;color:#111827}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px}
+  .result{padding:14px;border-radius:16px;border:1px solid var(--stroke);background:#ffffffcc;display:flex;flex-direction:column;gap:10px;transition:.15s;min-height:120px}
+  .result:hover{transform:translateY(-2px)}
+  .result a{color:#111827;text-decoration:none}
+  .result a.btnlink{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#38bdf8,#a78bfa);color:#0b1220;padding:8px 12px;border-radius:10px;font-weight:800;width:max-content}
+
+  .foot{color:var(--muted);font-size:12px;margin-top:18px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .hint{color:var(--muted);font-size:12px;margin-top:10px}
+  .kbd{padding:2px 6px;border:1px solid var(--stroke);border-bottom-width:2px;border-radius:6px;background:#ffffffaa}
+
+  @media (max-width:640px){ .btn{padding:10px 14px} .engine{padding:9px 10px} }
+  
+  /* === 小独角兽（Q版，漂浮反弹） === */
+  .unicorn{ position:fixed; left:20px; top:20px; width:96px; height:96px; z-index:20; pointer-events:none; will-change: transform; filter: drop-shadow(0 8px 12px rgba(0,0,0,.12)); }
+  .unicorn svg{ width:100%; height:100%; display:block }
+  .unicorn .bob{ animation: bob 3s ease-in-out infinite; transform-origin: 50% 50%; }
+  @keyframes bob{ 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-2px) } }
+</style>
+</head>
+<body>
+  <!-- 背景：SVG + feTurbulence + feDisplacementMap 形成流动的彩色云彩 -->
+  <div class="bg" aria-hidden="true">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"  stop-color="#ffedd5"/>
+          <stop offset="25%" stop-color="#fde68a"/>
+          <stop offset="50%" stop-color="#a7f3d0"/>
+          <stop offset="75%" stop-color="#93c5fd"/>
+          <stop offset="100%" stop-color="#e9d5ff"/>
+        </linearGradient>
+        <filter id="flow" x="-50" y="-50" width="200" height="200" filterUnits="userSpaceOnUse">
+          <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="7" stitchTiles="stitch" result="noise">
+            <animate attributeName="baseFrequency" dur="30s" values="0.006 0.009; 0.004 0.006; 0.006 0.009" repeatCount="indefinite"/>
+          </feTurbulence>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="80">
+            <animate attributeName="scale" dur="20s" values="60;90;60" repeatCount="indefinite"/>
+          </feDisplacementMap>
+        </filter>
+      </defs>
+      <!-- 用渐变填满，然后用湍流位移形成“彩色云彩”，再配合 CSS 的 hue-rotate 做颜色流动 -->
+      <g filter="url(#flow)">
+        <rect x="-20" y="-20" width="140" height="140" fill="url(#grad)"/>
+      </g>
+    </svg>
+  </div>
+  <div class="veil"></div>
+
+  <!-- Q版五彩独角兽：纯前端 SVG，随机缓慢移动，撞边反弹 -->
+  <div id="unicorn" class="unicorn" aria-hidden="true">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bodyGrad" cx="40%" cy="35%" r="70%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#f3f4f6"/>
+        </radialGradient>
+        <linearGradient id="shadowGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#000" stop-opacity=".18"/>
+          <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="maneGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f472b6"/>
+          <stop offset="35%" stop-color="#fde68a"/>
+          <stop offset="70%" stop-color="#60a5fa"/>
+          <stop offset="100%" stop-color="#a78bfa"/>
+        </linearGradient>
+        <linearGradient id="tailGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a78bfa"/>
+          <stop offset="50%" stop-color="#60a5fa"/>
+          <stop offset="100%" stop-color="#f472b6"/>
+        </linearGradient>
+        <linearGradient id="hornGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f472b6"/>
+          <stop offset="50%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#60a5fa"/>
+        </linearGradient>
+      </defs>
+      <g class="bob">
+        <!-- soft ground shadow -->
+        <ellipse cx="60" cy="104" rx="22" ry="6" fill="#000" opacity=".06"/>
+        <!-- tail -->
+        <path d="M24 76 C16 74, 12 86, 22 92 C18 86, 34 88, 24 76 Z" fill="url(#tailGrad)" opacity="0.95"/>
+        <!-- body -->
+        <ellipse cx="58" cy="78" rx="34" ry="22" fill="url(#bodyGrad)" stroke="#e5e7eb"/>
+        <!-- hind leg -->
+        <path d="M44 92 h8 v16 a4 4 0 0 1 -8 0 z" fill="#e5e7eb"/>
+        <path d="M68 92 h8 v16 a4 4 0 0 1 -8 0 z" fill="#e5e7eb"/>
+        <!-- head group -->
+        <g transform="translate(84,62)">
+          <!-- head base -->
+          <circle cx="0" cy="0" r="14" fill="url(#bodyGrad)" stroke="#e5e7eb"/>
+          <!-- ear -->
+          <path d="M-6 -12 L-2 -18 L2 -10 Z" fill="#fff" stroke="#e5e7eb"/>
+          <path d="M-4 -13 L-2 -16 L0 -12 Z" fill="#fbcfe8"/>
+          <!-- horn -->
+          <polygon points="4,-20 10,-22 8,-10" fill="url(#hornGrad)"/>
+          <!-- eye -->
+          <circle cx="5" cy="2" r="2.4" fill="#111827"/>
+          <circle cx="4.3" cy="1.2" r="0.7" fill="#fff"/>
+          <!-- cheek blush -->
+          <circle cx="-5" cy="6" r="2.8" fill="#fecaca" opacity=".7"/>
+          <!-- mouth -->
+          <path d="M-6 10 q3 2 6 0" stroke="#9ca3af" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+          <!-- muzzle highlight -->
+          <path d="M-10 0 q6 -4 10 0" fill="#fff" opacity=".5"/>
+        </g>
+        <!-- mane (layered) -->
+        <path d="M66 56 C72 50, 86 52, 88 60 C82 60, 76 62, 70 62 Z" fill="url(#maneGrad)" opacity="0.95"/>
+        <path d="M64 62 C70 56, 84 58, 86 66 C80 66, 74 68, 68 68 Z" fill="url(#maneGrad)" opacity="0.85"/>
+        <path d="M62 68 C68 62, 82 64, 84 72 C78 72, 72 74, 66 74 Z" fill="url(#maneGrad)" opacity="0.75"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="wrap">
+    <header>
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6">
+          <path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 16l-4.9 2.2.9-5.5-4-3.9 5.5-.8L12 3z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>姜童资源搜索</h1>
+        
+      </div>
+    </header>
+
+    <section class="card" id="panel">
+      <div class="search">
+        <input id="q" placeholder="试试：三角洲部队 / Blender / 开源数据集…" autocomplete="off" />
+        <button class="btn" id="go">搜索</button>
+        <button class="btn mutebtn" id="clear">清空</button>
+      </div>
+      <div class="chips" id="chips"></div>
+
+      <div class="hint">技巧：按 <span class="kbd">/</span> 或 <span class="kbd">Ctrl</span>/<span class="kbd">⌘</span>+<span class="kbd">K</span> 聚焦搜索框；按 <span class="kbd">Enter</span> 搜索。</div>
+
+      <h3 style="margin:18px 4px 6px;font-weight:800">选择搜索引擎</h3>
+      <div class="engines" id="engineList"></div>
+
+      <div class="grid" id="results" aria-live="polite"></div>
+
+      <div class="foot">
+        <div>© <span id="year"></span> JiangTong · 仅做聚合跳转 | 请遵守版权与法律</div>
+        <div><span>最近搜索：</span><span id="recent"></span></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const $ = sel => document.querySelector(sel);
+const engines = [
+  { id:'ddg',  name:'DuckDuckGo', hint:'综合搜索',        url:q=>`https://duckduckgo.com/?q=${q}` , default:true },
+  { id:'bing', name:'Bing',       hint:'综合搜索',        url:q=>`https://www.bing.com/search?q=${q}` , default:true },
+  { id:'google',name:'Google',    hint:'综合搜索',        url:q=>`https://www.google.com/search?q=${q}` },
+  { id:'github',name:'GitHub',    hint:'代码/项目',       url:q=>`https://github.com/search?q=${q}` , default:true },
+  { id:'sf',   name:'SourceForge',hint:'开源发布',        url:q=>`https://sourceforge.net/directory/?q=${q}` },
+  { id:'ia',   name:'Internet Archive', hint:'公开档案', url:q=>`https://archive.org/search.php?query=${q}` , default:true },
+  { id:'steam',name:'Steam',      hint:'商店',           url:q=>`https://store.steampowered.com/search/?term=${q}` },
+  { id:'gog',  name:'GOG',        hint:'DRM-free 商店',  url:q=>`https://www.gog.com/en/games?query=${q}` },
+  { id:'moddb',name:'ModDB',      hint:'模组/资源',      url:q=>`https://www.moddb.com/search?q=${q}` }
+];
+
+const recommend = [
+  '三角洲部队', '开源模型 Stable Diffusion', 'Blender 插件', '数据集 遥感', 'Python 库 下载', 'OpenCV 教程'
+];
+
+const engineList = $('#engineList');
+const chipsBox   = $('#chips');
+const resultsBox = $('#results');
+const qInput     = $('#q');
+const goBtn      = $('#go');
+const clearBtn   = $('#clear');
+$('#year').textContent = new Date().getFullYear();
+
+function renderEngines(){
+  engineList.innerHTML = engines.map(e => `
+    <label class="engine">
+      <input type="checkbox" id="ck_${e.id}" ${e.default?'checked':''}/>
+      <div><b>${e.name}</b><br><span>${e.hint||''}</span></div>
+    </label>
+  `).join('');
+}
+function renderChips(){
+  chipsBox.innerHTML = recommend.map(t=>`<button class="chip" data-q="${t}">${t}</button>`).join('');
+  chipsBox.onclick = e=>{
+    const t = e.target.closest('.chip')?.dataset.q;
+    if(!t) return;
+    qInput.value = t;
+    qInput.focus();
+  }
+}
+function saveRecent(q){
+  const key='jt_recent';
+  const arr = (localStorage.getItem(key)||'').split('||').filter(Boolean);
+  if(arr[0]!==q){ arr.unshift(q); }
+  localStorage.setItem(key, arr.slice(0,6).join('||'));
+  renderRecent();
+}
+function renderRecent(){
+  const box = $('#recent');
+  const arr = (localStorage.getItem('jt_recent')||'').split('||').filter(Boolean);
+  box.innerHTML = arr.map(x=>`<a href="#" class="chip" data-q="${x}" style="padding:4px 8px">${x}</a>`).join('');
+  box.onclick = e=>{
+    const t = e.target.closest('a')?.dataset.q;
+    if(!t) return;
+    qInput.value = t;
+    doSearch();
+  }
+}
+function encodePlus(s){
+  return encodeURIComponent(s).replace(/%20/g,'+');
+}
+function doSearch(){
+  const raw = qInput.value.trim();
+  if(!raw){ qInput.focus(); return; }
+  saveRecent(raw);
+  const q = encodePlus(raw + ' 下载 资源');
+  const chosen = engines.filter(e => $('#ck_'+e.id)?.checked);
+  if(chosen.length===0){ alert('请至少选择一个搜索引擎'); return; }
+  resultsBox.innerHTML = chosen.map(e=>{
+    const href = e.url(q);
+    return `
+      <div class="result">
+        <div style="font-weight:800">${e.name}</div>
+        <div style="color:#4b5563;font-size:13px">在「${e.name}」打开关于 <b style="color:#111827">${raw}</b> 的搜索结果。</div>
+        <a class="btnlink" target="_blank" rel="noopener" href="${href}">
+          访问 ${e.name} 结果
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b1220" stroke-width="2">
+            <path d="M7 17L17 7M8 7h9v9"/>
+          </svg>
+        </a>
+      </div>`;
+  }).join('');
+}
+renderEngines(); renderChips(); renderRecent();
+
+goBtn.onclick = doSearch;
+clearBtn.onclick = ()=>{ qInput.value=''; qInput.focus(); resultsBox.innerHTML=''; };
+
+qInput.addEventListener('keydown',e=>{ if(e.key==='Enter'){ doSearch(); } });
+window.addEventListener('keydown',e=>{
+  if(e.key==='/' || ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){ e.preventDefault(); qInput.focus(); }
+});
+
+
+// === 小独角兽随机缓慢移动 + 撞边反弹 ===
+(function(){
+  const uni = document.getElementById('unicorn');
+  if(!uni) return;
+  let boundsW = window.innerWidth, boundsH = window.innerHeight;
+  let uniW = 96, uniH = 96;
+  function setBounds(){
+    boundsW = window.innerWidth; boundsH = window.innerHeight;
+    // 等待布局稳定再取尺寸，兼容不同缩放
+    uniW = uni.offsetWidth || 96; uniH = uni.offsetHeight || 96;
+  }
+  setBounds();
+  window.addEventListener('resize', setBounds);
+
+  // 初始随机位置
+  let x = Math.random() * Math.max(0, boundsW - uniW);
+  let y = Math.random() * Math.max(0, boundsH - uniH);
+
+  // 初始随机方向 & 低速（像屏保一样慢慢飘）
+  let angle = Math.random() * Math.PI * 2;
+  const speed = 28; // px/s
+  let vx = Math.cos(angle) * speed;
+  let vy = Math.sin(angle) * speed;
+  let last = performance.now();
+
+  function step(now){
+    const dt = (now - last) / 1000; last = now;
+    x += vx * dt; y += vy * dt;
+
+    // 边缘反弹
+    if(x <= 0){ x = 0; vx = Math.abs(vx); }
+    if(y <= 0){ y = 0; vy = Math.abs(vy); }
+    if(x >= boundsW - uniW){ x = boundsW - uniW; vx = -Math.abs(vx); }
+    if(y >= boundsH - uniH){ y = boundsH - uniH; vy = -Math.abs(vy); }
+
+    // 偶尔轻微扰动，让轨迹更自然
+    if(Math.random() < 0.01){
+      const v = Math.hypot(vx, vy);
+      const a = Math.atan2(vy, vx) + (Math.random()-0.5)*0.3;
+      vx = Math.cos(a)*v; vy = Math.sin(a)*v;
+    }
+
+    // 根据水平速度翻转朝向
+    const flip = vx < 0 ? 'scaleX(-1)' : 'scaleX(1)';
+    uni.style.transform = `translate(${x}px, ${y}px) ${flip}`;
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+
+</script>
+</body>
+</html>
